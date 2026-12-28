@@ -1,0 +1,159 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>เจ้าหน้าที่ | เช็กอินและรับของ</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f3;color:#1d2b24;font:17px/1.6 "Noto Sans Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif}
+main{max-width:440px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:24px;line-height:1.4;margin:0 0 6px}
+p{margin:0 0 14px}
+.muted{color:#55655c;font-size:15px}
+.card{background:#fff;border:1px solid #d9e1db;border-radius:12px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:0 0 6px}
+input{width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid #8a9a90;border-radius:8px;margin:0 0 14px;background:#fff;color:inherit}
+button{width:100%;font:inherit;font-weight:600;padding:13px;border:0;border-radius:8px;background:#1f6b4a;color:#fff;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+input:focus-visible,button:focus-visible{outline:3px solid #7fb89c;outline-offset:2px}
+.msg{margin:14px 0 0}
+.bad{color:#a12a1e;font-weight:600}
+.good{color:#1f6b4a;font-weight:600}
+.code{font:700 40px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;margin:8px 0}
+.qr{display:block;width:100%;max-width:260px;margin:12px auto;image-rendering:pixelated}
+.center{text-align:center}
+.link{background:none;color:#1f6b4a;text-decoration:underline;width:auto;padding:6px 0}
+[hidden]{display:none!important}
+#view{display:block;width:100%;max-height:60vh;object-fit:cover;border-radius:8px;background:#000;margin:0 0 12px}</style></head><body><main>
+<h1>เช็กอินและรับของที่ระลึก</h1>
+<form class="card" id="login">
+  <label for="pin">PIN เจ้าหน้าที่</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
+  <label for="who">ชื่อเจ้าหน้าที่</label><input id="who" autocomplete="off">
+  <button>เข้าใช้งาน</button>
+</form>
+<div id="work" hidden>
+  <p class="muted" id="stats"></p>
+  <div class="card">
+    <video id="view" playsinline muted hidden></video>
+    <button id="scan" type="button">สแกน QR ด้วยกล้อง</button>
+  </div>
+  <form class="card" id="find">
+    <label for="q">OTP ชื่อ หรืออีเมล</label>
+    <input id="q" autocomplete="off">
+    <button>ค้นหา</button>
+  </form>
+</div>
+<p class="msg" id="msg" role="status"></p>
+<div id="list"></div>
+<button class="link" id="out" hidden>ออกจากหน้าเจ้าหน้าที่</button>
+</main><script src="jsQR.js"></script>
+<script>
+// เรียกสคริปต์โดยไม่ส่งคุกกี้ Google จึงไม่เจอปัญหาล็อกอินหลายบัญชี
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbwv_aCNxFleWel4itNC5Yu0Zx3cprlLUv3eSH7Eo1tyJIU8KSRgnyfIAJpQVYFFe6bHTQ/exec';
+  function runner(ok,bad){
+    var r={withSuccessHandler:function(f){return runner(f,bad)},withFailureHandler:function(f){return runner(ok,f)}};
+    ['staffFind','staffMark'].forEach(function(fn){
+      r[fn]=function(){
+        fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body:JSON.stringify({fn:fn,args:[].slice.call(arguments)})})
+          .then(function(x){return x.json()})
+          .then(function(x){if(!x.ok)throw new Error(x.error);return x.result})
+          .then(ok,bad);
+      };
+    });
+    return r;
+  }
+  window.google={script:{run:runner(function(){},function(){})}};
+})();
+</script><script>
+var D={code:(/[?&]otp=(\d{6})/.exec(location.search)||[])[1]||''}, $=function(i){return document.getElementById(i)}, pin='', who='';
+var store={get:function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},
+  set:function(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'')}
+function stats(s){$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+' | รับของ '+s.claimed}
+function busy(b){document.querySelectorAll('button').forEach(function(x){x.disabled=b})}
+function fail(e){
+  busy(false);
+  if(/BAD_PIN/.test(e.message)){logout();return say('PIN ไม่ถูกต้อง','bad')}
+  say(/BUSY/.test(e.message)?'มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณากดอีกครั้ง':'เกิดข้อผิดพลาด: '+e.message,'bad');
+}
+function logout(){stopCam();pin='';store.set('grad_pin','');$('login').hidden=false;$('work').hidden=true;$('out').hidden=true;$('list').textContent=''}
+function find(q){
+  stopCam();
+  // เครื่องยิง QR จะพิมพ์ทั้ง URL จึงดึงเฉพาะ OTP ออกมา
+  var m=/[?&](?:otp|c)=(\d+)/.exec(q);if(m)q=m[1];
+  busy(true);say(q?'กำลังค้นหา...':'');$('list').textContent='';
+  google.script.run.withSuccessHandler(function(r){
+    busy(false);store.set('grad_pin',pin);store.set('grad_who',who);
+    $('login').hidden=true;$('work').hidden=false;$('out').hidden=false;stats(r.stats);
+    $('q').value='';if(!r.people.length)$('q').focus();
+    if(!q)return say('');
+    if(!r.people.length)return say('ไม่พบ "'+q+'" ในรายชื่อผู้ลงทะเบียน','bad');
+    say('');r.people.forEach(card);
+  }).withFailureHandler(fail).staffFind(pin,q);
+}
+function el(t,c,x){var n=document.createElement(t);n.className=c||'';n.textContent=x||'';return n}
+function card(p){
+  var c=el('div','card');
+  c.append(el('h1','',p.name||'(ไม่มีชื่อ)'),el('p','muted',p.major),el('p','muted','OTP '+p.otp+' | '+p.email));
+  c.append(el('p',p.checkin?'good':'',p.checkin?'เช็กอินแล้ว '+p.checkin:'ยังไม่เช็กอิน'));
+  if(p.checkin||p.evaluated)c.append(el('p',p.evaluated?'good':'',p.evaluated?'ทำแบบประเมินแล้ว':'ยังไม่ได้ทำแบบประเมิน'));
+  if(p.claimed)c.append(el('p','bad','รับของไปแล้ว '+p.claimed));
+  var b=null;
+  if(!p.checkin)b=['เช็กอิน',function(){mark(p,'checkin')}];
+  else if(!p.claimed&&p.evaluated)b=['ยืนยันรับของ',function(){mark(p,'claim')}];
+  else if(!p.claimed)b=['ตรวจแบบประเมินอีกครั้ง',function(){find(p.otp)}];
+  if(b){var n=el('button','',b[0]);n.addEventListener('click',b[1]);c.append(n)}
+  $('list').append(c);
+}
+var WHY={already:'บันทึกไปแล้วก่อนหน้านี้',no_checkin:'ยังไม่เช็กอิน',no_evaluation:'ยังไม่ได้ทำแบบประเมิน',not_found:'ไม่พบ OTP นี้'};
+function mark(p,a){
+  busy(true);say('กำลังบันทึก...');
+  google.script.run.withSuccessHandler(function(r){
+    busy(false);$('list').textContent='';if(r.stats)stats(r.stats);if(r.person)card(r.person);
+    say(r.ok?(a==='claim'?'บันทึกรับของแล้ว':'เช็กอินเรียบร้อย'):(WHY[r.reason]||'บันทึกไม่ได้'),r.ok?'good':'bad');
+  }).withFailureHandler(fail).staffMark(pin,p.otp,a,who);
+}
+// ---------- กล้อง ----------
+var cam=null, turn=0, canvas=document.createElement('canvas');
+function stopCam(){
+  turn++;
+  if(cam){cam.getTracks().forEach(function(t){t.stop()});cam=null}
+  $('view').srcObject=null;$('view').hidden=true;$('scan').textContent='สแกน QR ด้วยกล้อง';
+}
+function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+    return say('แอปนี้เปิดกล้องไม่ได้ ให้เปิดลิงก์ใน Safari หรือ Chrome หรือพิมพ์ OTP ด้านล่าง','bad');
+  var mine=++turn;
+  $('list').textContent='';say('กำลังเปิดกล้อง...');
+  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280}}}).then(function(s){
+    if(mine!==turn){s.getTracks().forEach(function(t){t.stop()});return}
+    cam=s;$('view').srcObject=s;$('view').hidden=false;$('scan').textContent='ปิดกล้อง';
+    return $('view').play().then(function(){if(mine===turn){say('ให้ QR อยู่กลางภาพ');look(mine)}});
+  }).catch(function(e){
+    if(mine!==turn)return;
+    stopCam();
+    say(e.name==='NotAllowedError'?'ยังไม่ได้อนุญาตกล้อง ให้อนุญาตในตั้งค่าของเบราว์เซอร์แล้วลองใหม่ หรือพิมพ์ OTP ด้านล่าง'
+      :'เปิดกล้องไม่ได้ ให้ลองใหม่ หรือพิมพ์ OTP ด้านล่าง','bad');
+  });
+}
+function look(mine){
+  if(mine!==turn)return;
+  var v=$('view'),w=v.videoWidth,h=v.videoHeight;
+  if(w&&h){
+    var k=Math.min(1,800/Math.max(w,h)),x;
+    canvas.width=Math.round(w*k);canvas.height=Math.round(h*k);
+    x=canvas.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,canvas.width,canvas.height);
+    var r=jsQR(x.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'});
+    if(r&&r.data){
+      var m=/[?&](?:otp|c)=(\d{6})(?!\d)/.exec(r.data);
+      if(m){if(navigator.vibrate)navigator.vibrate(80);return find(m[1])}
+      say('QR นี้ไม่ใช่ของงาน ลองสแกนใหม่','bad');
+    }
+  }
+  setTimeout(function(){look(mine)},120);
+}
+$('scan').addEventListener('click',function(){if(cam){stopCam();say('')}else startCam()});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&cam){stopCam();say('')}});
+$('login').addEventListener('submit',function(e){e.preventDefault();pin=$('pin').value.trim();who=$('who').value.trim();$('pin').value='';find(D.code)});
+$('find').addEventListener('submit',function(e){e.preventDefault();var q=$('q').value.trim();if(q)find(q)});
+$('out').addEventListener('click',function(){logout();say('')});
+pin=store.get('grad_pin');who=store.get('grad_who');$('who').value=who;
+if(pin)find(D.code);
+</script></body></html>
