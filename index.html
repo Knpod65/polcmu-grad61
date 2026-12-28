@@ -74,7 +74,7 @@ var D={code:(/[?&]otp=(\d{6})/.exec(location.search)||[])[1]||''}, $=function(i)
 var store={get:function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},
   set:function(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
 function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'')}
-function stats(s){$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+' | รับของ '+s.claimed}
+function stats(s){$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+(s.vouched?' | ยืนยันแทน '+s.vouched:'')+' | รับของ '+s.claimed}
 function busy(b){document.querySelectorAll('button').forEach(function(x){x.disabled=b})}
 function fail(e){
   busy(false);last.otp=''; // ให้สแกน QR เดิมซ้ำเพื่อตรวจผลได้ทันที
@@ -106,22 +106,37 @@ function card(p){
   c.append(el('h1','',p.name||'(ไม่มีชื่อ)'),el('p','muted',p.major),el('p','muted','OTP '+p.otp+' | '+p.email));
   c.append(el('p',p.checkin?'good':'',p.checkin?'เช็กอินแล้ว '+p.checkin:'ยังไม่เช็กอิน'));
   if(p.checkin||p.evaluated)c.append(el('p',p.evaluated?'good':'',p.evaluated?'ทำแบบประเมินแล้ว':'ยังไม่ได้ทำแบบประเมิน'));
+  if(p.vouched)c.append(el('p','good',p.vouched));
   if(p.claimed)c.append(el('p','bad','รับของไปแล้ว '+p.claimed));
   var b=null;
   if(!p.checkin)b=['เช็กอิน',function(){mark(p,'checkin')}];
-  else if(!p.claimed&&p.evaluated)b=['ยืนยันรับของ',function(){mark(p,'claim')}];
+  else if(!p.claimed&&(p.evaluated||p.vouched))b=['ยืนยันรับของ',function(){mark(p,'claim')}];
   else if(!p.claimed)b=['ตรวจแบบประเมินอีกครั้ง',function(){find(p.otp)}];
   if(b){var n=el('button','',b[0]);n.addEventListener('click',b[1]);c.append(n)}
+  // canVouch มาจากช่องเปิดปิดในชีต ตั้งค่า ถ้าปิดอยู่ปุ่มจะไม่ขึ้น
+  if(p.checkin&&!p.claimed&&!p.evaluated&&p.canVouch)c.append(vouch(p));
   $('list').append(c);
 }
-var WHY={already:'บันทึกไปแล้วก่อนหน้านี้',no_checkin:'ยังไม่เช็กอิน',no_evaluation:'ยังไม่ได้ทำแบบประเมิน',not_found:'ไม่พบ OTP นี้'};
+// กดสองครั้งเสมอ เพราะเป็นการยืนยันแทนแบบประเมินที่ระบบหาไม่พบ
+function vouch(p){
+  var box=el('div',''),ask=el('button','link','ส่งแล้วแต่ระบบไม่พบ ให้เจ้าหน้าที่ยืนยันแทน');
+  ask.addEventListener('click',function(){
+    if(!who)return say(WHY.no_staff,'bad');
+    var yes=el('button','','ยืนยันแทน'),no=el('button','link','ยกเลิก');
+    box.textContent='';box.append(el('p','bad','เห็นหน้าขอบคุณหลังส่งแบบประเมินบนมือถือของ '+(p.name||'ผู้ร่วมงาน')+' แล้วใช่ไหม'),yes,no);
+    yes.addEventListener('click',function(){mark(p,'vouch')});
+    no.addEventListener('click',function(){box.textContent='';box.append(ask)});
+  });
+  box.append(ask);return box;
+}
+var WHY={vouch_off:'ยังไม่ได้เปิดให้ยืนยันแทน',evaluated:'พบแบบประเมินแล้ว ไม่ต้องยืนยันแทน',no_staff:'ต้องมีชื่อเจ้าหน้าที่ก่อน กด "ออกจากหน้าเจ้าหน้าที่" แล้วเข้าใหม่พร้อมใส่ชื่อ',already:'บันทึกไปแล้วก่อนหน้านี้',no_checkin:'ยังไม่เช็กอิน',no_evaluation:'ยังไม่ได้ทำแบบประเมิน',not_found:'ไม่พบ OTP นี้'};
 function mark(p,a){
   restCam();
   busy(true);say('กำลังบันทึก...');
   google.script.run.withSuccessHandler(function(r){
     busy(false);$('list').textContent='';if(r.stats)stats(r.stats);if(r.person)card(r.person);
-    say(r.ok?(a==='claim'?'บันทึกรับของแล้ว':'เช็กอินเรียบร้อย'):(WHY[r.reason]||'บันทึกไม่ได้'),r.ok?'good':'bad');
-    if(r.ok)resumeCam(); // สแกนคนถัดไปได้เลย ผลของคนนี้ยังแสดงอยู่
+    say(r.ok?(a==='claim'?'บันทึกรับของแล้ว':a==='vouch'?'ยืนยันแทนแล้ว กดยืนยันรับของต่อได้เลย':'เช็กอินเรียบร้อย'):(WHY[r.reason]||'บันทึกไม่ได้'),r.ok?'good':'bad');
+    if(r.ok&&a!=='vouch')resumeCam(); // สแกนคนถัดไปได้เลย ผลของคนนี้ยังแสดงอยู่
   }).withFailureHandler(fail).staffMark(pin,p.otp,a,who);
 }
 // ---------- กล้อง ----------
