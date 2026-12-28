@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ลงทะเบียน งานแสดงความยินดีบัณฑิต ครั้งที่ 61</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f3;color:#1d2b24;font:17px/1.6 "Noto Sans Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif}
+main{max-width:440px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:24px;line-height:1.4;margin:0 0 6px}
+p{margin:0 0 14px}
+.muted{color:#55655c;font-size:15px}
+.card{background:#fff;border:1px solid #d9e1db;border-radius:12px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:0 0 6px}
+input{width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid #8a9a90;border-radius:8px;margin:0 0 14px;background:#fff;color:inherit}
+button{width:100%;font:inherit;font-weight:600;padding:13px;border:0;border-radius:8px;background:#1f6b4a;color:#fff;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid #7fb89c;outline-offset:2px}
+</style></head><body><main>
+<h1>ลงทะเบียนงานแสดงความยินดีบัณฑิต ครั้งที่ 61</h1>
+<p class="muted">คณะรัฐศาสตร์และรัฐประศาสนศาสตร์ มช.<br>10 มกราคม 2570 เวลา 14.00-16.30 น.</p>
+<form class="card" id="start">
+  <label for="email">อีเมลของคุณ</label>
+  <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+  <button>ไปกรอกฟอร์มลงทะเบียน</button>
+</form>
+<p class="muted">ระบบจะใส่อีเมลนี้ในฟอร์มให้ ส่งฟอร์มแล้วกดลิงก์รับ QR ได้เลย ไม่ต้องพิมพ์อีเมลอีกครั้ง</p>
+<noscript><p><a href="https://docs.google.com/forms/d/e/1FAIpQLScfhiI0CDJY9N1qVnT_IOVHlF91FHLuKvzsbQqH6SyMywuLFw/viewform">เปิดฟอร์มลงทะเบียน</a></p></noscript>
+</main><script>
+document.getElementById('start').addEventListener('submit',function(e){
+  e.preventDefault();
+  var email=document.getElementById('email').value.trim();
+  // จำไว้ในเครื่องนี้เท่านั้น ให้หน้า ../qr/ ใช้หลังส่งฟอร์ม
+  try{localStorage.setItem('grad_email',JSON.stringify({email:email,at:Date.now()}))}catch(x){}
+  location.href='https://docs.google.com/forms/d/e/1FAIpQLScfhiI0CDJY9N1qVnT_IOVHlF91FHLuKvzsbQqH6SyMywuLFw/viewform?usp=pp_url&emailAddress='+encodeURIComponent(email);
+});
+</script></body></html>
