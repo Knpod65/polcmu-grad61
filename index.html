@@ -71,6 +71,7 @@ function busy(b){document.querySelectorAll('button').forEach(function(x){x.disab
 function fail(e){
   busy(false);
   if(/BAD_PIN/.test(e.message)){logout();return say('PIN ไม่ถูกต้อง','bad')}
+  if(/PIN_LOCKED/.test(e.message)){logout();return say('มีการใส่ PIN ผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่','bad')}
   say(/BUSY/.test(e.message)?'มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณากดอีกครั้ง':'เกิดข้อผิดพลาด: '+e.message,'bad');
 }
 function logout(){stopCam();pin='';store.set('grad_pin','');$('login').hidden=false;$('work').hidden=true;$('out').hidden=true;$('list').textContent=''}
@@ -80,6 +81,7 @@ function find(q){
   var m=/[?&](?:otp|c)=(\d+)/.exec(q);if(m)q=m[1];
   busy(true);say(q?'กำลังค้นหา...':'');$('list').textContent='';
   google.script.run.withSuccessHandler(function(r){
+    if(r.key)pin=r.key; // เก็บรหัสประจำเครื่องแทน PIN
     busy(false);store.set('grad_pin',pin);store.set('grad_who',who);
     $('login').hidden=true;$('work').hidden=false;$('out').hidden=false;stats(r.stats);
     $('q').value='';if(!r.people.length)$('q').focus();
