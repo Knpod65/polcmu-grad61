@@ -19,7 +19,10 @@ input:focus-visible,button:focus-visible{outline:3px solid #7fb89c;outline-offse
 .center{text-align:center}
 .link{background:none;color:#1f6b4a;text-decoration:underline;width:auto;padding:6px 0}
 [hidden]{display:none!important}
-#view{display:block;width:100%;max-height:60vh;object-fit:cover;border-radius:8px;background:#000;margin:0 0 12px}</style></head><body><main>
+main{display:flex;flex-direction:column}#work{display:contents}
+#stats{order:1}#cam{order:2;margin-bottom:0}#msg{order:3}#list{order:4}#find{order:5}#out{order:6;align-self:flex-start}
+#view{display:block;width:100%;height:38vh;object-fit:cover;border-radius:8px;background:#000;margin:0 0 12px}
+#view.rest{height:1px;margin:0;opacity:0}</style></head><body><main>
 <h1>เช็กอินและรับของที่ระลึก</h1>
 <form class="card" id="login">
   <label for="pin">PIN เจ้าหน้าที่</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
@@ -28,7 +31,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #7fb89c;outline-offse
 </form>
 <div id="work" hidden>
   <p class="muted" id="stats"></p>
-  <div class="card">
+  <div class="card" id="cam">
     <video id="view" playsinline muted hidden></video>
     <button id="scan" type="button">สแกน QR ด้วยกล้อง</button>
   </div>
@@ -76,7 +79,7 @@ function fail(e){
 }
 function logout(){stopCam();pin='';store.set('grad_pin','');$('login').hidden=false;$('work').hidden=true;$('out').hidden=true;$('list').textContent=''}
 function find(q){
-  stopCam();
+  restCam();
   // เครื่องยิง QR จะพิมพ์ทั้ง URL จึงดึงเฉพาะ OTP ออกมา
   var m=/[?&](?:otp|c)=(\d+)/.exec(q);if(m)q=m[1];
   busy(true);say(q?'กำลังค้นหา...':'');$('list').textContent='';
@@ -84,7 +87,7 @@ function find(q){
     if(r.key)pin=r.key; // เก็บรหัสประจำเครื่องแทน PIN
     busy(false);store.set('grad_pin',pin);store.set('grad_who',who);
     $('login').hidden=true;$('work').hidden=false;$('out').hidden=false;stats(r.stats);
-    $('q').value='';if(!r.people.length)$('q').focus();
+    $('q').value='';if(!r.people.length&&!cam)$('q').focus();
     if(!q)return say('');
     if(!r.people.length)return say('ไม่พบ "'+q+'" ในรายชื่อผู้ลงทะเบียน','bad');
     say('');r.people.forEach(card);
@@ -106,18 +109,29 @@ function card(p){
 }
 var WHY={already:'บันทึกไปแล้วก่อนหน้านี้',no_checkin:'ยังไม่เช็กอิน',no_evaluation:'ยังไม่ได้ทำแบบประเมิน',not_found:'ไม่พบ OTP นี้'};
 function mark(p,a){
+  restCam();
   busy(true);say('กำลังบันทึก...');
   google.script.run.withSuccessHandler(function(r){
     busy(false);$('list').textContent='';if(r.stats)stats(r.stats);if(r.person)card(r.person);
     say(r.ok?(a==='claim'?'บันทึกรับของแล้ว':'เช็กอินเรียบร้อย'):(WHY[r.reason]||'บันทึกไม่ได้'),r.ok?'good':'bad');
+    if(r.ok)resumeCam(); // สแกนคนถัดไปได้เลย ผลของคนนี้ยังแสดงอยู่
   }).withFailureHandler(fail).staffMark(pin,p.otp,a,who);
 }
 // ---------- กล้อง ----------
-var cam=null, turn=0, canvas=document.createElement('canvas');
+// เปิดกล้องค้างไว้ระหว่างดูผล เพราะ iPhone อาจถามสิทธิ์ใหม่ทุกครั้งที่เปิดกล้อง
+var cam=null, scanning=false, turn=0, canvas=document.createElement('canvas'), last={otp:'',at:0};
+function camLabel(){$('scan').textContent=!cam?'สแกน QR ด้วยกล้อง':scanning?'ปิดกล้อง':'สแกนคนถัดไป'}
 function stopCam(){
-  turn++;
+  turn++;scanning=false;
   if(cam){cam.getTracks().forEach(function(t){t.stop()});cam=null}
-  $('view').srcObject=null;$('view').hidden=true;$('scan').textContent='สแกน QR ด้วยกล้อง';
+  $('view').srcObject=null;$('view').hidden=true;camLabel();
+}
+function restCam(){if(cam){turn++;scanning=false;$('view').className='rest';camLabel()}}
+function resumeCam(){
+  if(!cam)return;
+  var mine=++turn;
+  last.at=Date.now();scanning=true;$('view').className='';camLabel();window.scrollTo(0,0);
+  $('view').play().then(function(){look(mine)},function(){if(mine===turn){stopCam();say('กล้องหยุดทำงาน กดปุ่มเพื่อเปิดใหม่ หรือพิมพ์ OTP','bad')}});
 }
 function startCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
@@ -126,8 +140,9 @@ function startCam(){
   $('list').textContent='';say('กำลังเปิดกล้อง...');
   navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280}}}).then(function(s){
     if(mine!==turn){s.getTracks().forEach(function(t){t.stop()});return}
-    cam=s;$('view').srcObject=s;$('view').hidden=false;$('scan').textContent='ปิดกล้อง';
-    return $('view').play().then(function(){if(mine===turn){say('ให้ QR อยู่กลางภาพ');look(mine)}});
+    cam=s;$('view').srcObject=s;$('view').hidden=false;
+    s.getTracks().forEach(function(t){t.addEventListener('ended',function(){if(cam===s)stopCam()})});
+    say('ให้ QR อยู่กลางภาพ');resumeCam();
   }).catch(function(e){
     if(mine!==turn)return;
     stopCam();
@@ -144,15 +159,24 @@ function look(mine){
     x=canvas.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,canvas.width,canvas.height);
     var r=jsQR(x.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'});
     if(r&&r.data){
-      var m=/[?&](?:otp|c)=(\d{6})(?!\d)/.exec(r.data);
-      if(m){if(navigator.vibrate)navigator.vibrate(80);return find(m[1])}
-      say('QR นี้ไม่ใช่ของงาน ลองสแกนใหม่','bad');
+      var m=/[?&](?:otp|c)=(\d{6})(?!\d)/.exec(r.data), now=Date.now();
+      if(!m)say('QR นี้ไม่ใช่ของงาน ลองสแกนใหม่','bad');
+      else{
+        // QR เดิมที่ยังค้างอยู่หน้ากล้องไม่นับเป็นคนใหม่ จนกว่าจะพ้นกล้อง 3 วินาที
+        var same=m[1]===last.otp&&now-last.at<3000;
+        last={otp:m[1],at:now};
+        if(!same){if(navigator.vibrate)navigator.vibrate(80);return find(m[1])}
+      }
     }
   }
   setTimeout(function(){look(mine)},120);
 }
-$('scan').addEventListener('click',function(){if(cam){stopCam();say('')}else startCam()});
-document.addEventListener('visibilitychange',function(){if(document.hidden&&cam){stopCam();say('')}});
+$('scan').addEventListener('click',function(){
+  if(!cam)return startCam();
+  if(scanning){stopCam();return say('')}
+  $('list').textContent='';say('ให้ QR อยู่กลางภาพ');resumeCam();
+});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&cam)stopCam()});
 $('login').addEventListener('submit',function(e){e.preventDefault();pin=$('pin').value.trim();who=$('who').value.trim();$('pin').value='';find(D.code)});
 $('find').addEventListener('submit',function(e){e.preventDefault();var q=$('q').value.trim();if(q)find(q)});
 $('out').addEventListener('click',function(){logout();say('')});
