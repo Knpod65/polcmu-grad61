@@ -53,11 +53,16 @@ main{display:flex;flex-direction:column}#work{display:contents}
     var r={withSuccessHandler:function(f){return runner(f,bad)},withFailureHandler:function(f){return runner(ok,f)}};
     ['staffFind','staffMark'].forEach(function(fn){
       r[fn]=function(){
-        fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},
+        var stop=new AbortController(), timer=setTimeout(function(){stop.abort()},15000), answer;
+        fetch(API,{method:'POST',credentials:'omit',signal:stop.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},
           body:JSON.stringify({fn:fn,args:[].slice.call(arguments)})})
           .then(function(x){return x.json()})
-          .then(function(x){if(!x.ok)throw new Error(x.error);return x.result})
-          .then(ok,bad);
+          .then(function(x){answer=x},function(){}) // ไม่ได้คำตอบ จึงไม่รู้ว่าระบบบันทึกไปแล้วหรือยัง
+          .then(function(){
+            clearTimeout(timer);
+            if(answer&&answer.ok)ok(answer.result);
+            else bad(new Error(answer?answer.error:'NO_ANSWER'));
+          });
       };
     });
     return r;
@@ -72,7 +77,9 @@ function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'')}
 function stats(s){$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+' | รับของ '+s.claimed}
 function busy(b){document.querySelectorAll('button').forEach(function(x){x.disabled=b})}
 function fail(e){
-  busy(false);
+  busy(false);last.otp=''; // ให้สแกน QR เดิมซ้ำเพื่อตรวจผลได้ทันที
+  if(/NO_ANSWER/.test(e.message))
+    return say($('work').hidden?'เน็ตช้าหรือหลุด รีเฟรชหน้าแล้วลองอีกครั้ง':'เน็ตช้าหรือหลุด สแกนคนเดิมอีกครั้งเพื่อตรวจผล','bad');
   if(/BAD_PIN/.test(e.message)){logout();return say('PIN ไม่ถูกต้อง','bad')}
   if(/PIN_LOCKED/.test(e.message)){logout();return say('มีการใส่ PIN ผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่','bad')}
   say(/BUSY/.test(e.message)?'มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณากดอีกครั้ง':'เกิดข้อผิดพลาด: '+e.message,'bad');
