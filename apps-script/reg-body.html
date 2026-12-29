@@ -2,10 +2,11 @@
 <main>
 <p class="msg" id="msg" role="alert"></p>
 <form class="card" id="ask" novalidate>
-  <label for="q">อีเมลที่ใช้ลงทะเบียน</label>
-  <input id="q" type="email" autocomplete="email" autocapitalize="off">
+  <label for="q">อีเมลหรือรหัสนักศึกษา</label>
+  <input id="q" type="text" autocomplete="email" autocapitalize="off">
   <button id="go">รับ QR และ OTP</button>
   <p id="join" style="margin:14px 0 0" hidden>ยังไม่ได้ลงทะเบียน? <a target="_top" href="https://knpod65.github.io/polcmu-grad61/register/">ลงทะเบียนที่นี่</a></p>
+  <p class="muted" style="margin:14px 0 0">มีปัญหา โทร <a href="tel:053941858">053-941858</a> (คุณมาธวี)</p>
 </form>
 <div id="done" hidden>
   <div class="pass">
@@ -44,7 +45,7 @@
     <a class="btn alt" href="https://grad.scmc.cmu.ac.th/survey" target="_blank" rel="noopener">ตอบแบบสอบถาม</a>
     <p class="end">ขอแสดงความยินดีกับบัณฑิตทุกท่าน<br>และยินดีต้อนรับสู่บ้านหลังนี้เสมอ</p>
   </section>
-  <div class="help"><p>หารูปไม่พบ เปิดลิงก์เดิมแล้วใส่อีเมลอีกครั้ง หรือแจ้งชื่อกับเจ้าหน้าที่</p><button class="link" id="other" type="button">ไม่ใช่อีเมลของคุณ? ใส่อีเมลอื่น</button></div>
+  <div class="help"><p>หารูปไม่พบ เปิดลิงก์เดิมแล้วใส่อีเมลหรือรหัสนักศึกษา หรือแจ้งชื่อกับเจ้าหน้าที่</p><button class="link" id="other" type="button">ไม่ใช่ของคุณ? เริ่มใหม่</button></div>
 </div>
 </main>
 <dialog id="zoom" aria-label="รูปขยาย"><button type="button" id="shut">ปิด</button><p id="tip" hidden>แตะรูปค้างไว้ แล้วเลือกบันทึกรูป</p><img alt=""></dialog>

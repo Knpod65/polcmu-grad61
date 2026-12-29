@@ -6,13 +6,14 @@
 <main>
 <p class="msg" id="msg" role="alert"></p>
 <form class="card" id="ask" novalidate hidden>
-  <label for="q">OTP หรืออีเมลที่ใช้ลงทะเบียน</label>
+  <label for="q">OTP อีเมล หรือรหัสนักศึกษา</label>
   <input id="q" autocomplete="email" autocapitalize="off">
   <button id="go">ต่อไป</button>
   <p class="or muted">หรือ</p>
   <button class="alt" id="pick" type="button">เลือกรูป QR ที่บันทึกไว้</button>
   <input id="file" type="file" accept="image/*" aria-label="รูป QR ที่บันทึกไว้" hidden>
   <p id="join" style="margin:14px 0 0" hidden>ยังไม่ได้ลงทะเบียน? <a target="_top" href="https://knpod65.github.io/polcmu-grad61/register/">ลงทะเบียนที่นี่</a></p>
+  <p class="muted" style="margin:14px 0 0">มีปัญหา โทร <a href="tel:053941858">053-941858</a> (คุณมาธวี)</p>
 </form>
 <div class="card center" id="wait" role="status" hidden><i class="spin"></i><h2 id="wt"></h2><p id="ws"></p></div>
 <div class="card" id="todo" hidden>
@@ -70,7 +71,7 @@ function check(q,tries,again,fails){
   function later(ms,t,f){setTimeout(function(){if(mine===turn)check(q,t,again,f)},ms)}
   function show(r){
     if(mine!==turn)return;
-    if(!r.found){store.set('');ask('ไม่พบในรายชื่อผู้ลงทะเบียน ตรวจ OTP หรืออีเมลอีกครั้ง หรือติดต่อเจ้าหน้าที่');$('join').hidden=false;return}
+    if(!r.found){store.set('');ask('ไม่พบในรายชื่อผู้ลงทะเบียน ตรวจ OTP อีเมล หรือรหัสอีกครั้ง หรือติดต่อเจ้าหน้าที่');$('join').hidden=false;return}
     me=r.otp;store.set(me);
     if(r.claimed)return only('got');
     if(r.evaluated){$('qr').src='data:image/gif;base64,'+r.qr;$('code').textContent=me.slice(0,3)+' '+me.slice(3);return only('done')}
@@ -136,8 +137,8 @@ $('file').addEventListener('change',function(){
 });
 $('ask').addEventListener('submit',function(e){
   e.preventDefault();var q=$('q').value.trim();
-  if(!q)return say('กรุณาใส่ OTP หรืออีเมล','bad');
-  if(q.indexOf('@')<1&&q.replace(/[^0-9๐-๙]/g,'').length!==6)return say('OTP ต้องมี 6 หลัก หรือพิมพ์อีเมลให้ครบ','bad');
+  if(!q)return say('กรุณาใส่ OTP อีเมล หรือรหัสนักศึกษา','bad');
+  if(q.indexOf('@')<1&&!/^(.{6}|.{9})$/.test(q.replace(/[^0-9๐-๙]/g,'')))return say('OTP ต้องมี 6 หลัก รหัสนักศึกษา 9 หลัก หรือพิมพ์อีเมลให้ครบ','bad');
   check(q,0);
 });
 document.querySelectorAll('[data-again]').forEach(function(b){b.addEventListener('click',function(){check(me,3,true)})});

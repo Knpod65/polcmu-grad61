@@ -38,19 +38,19 @@ function pack_(all) {
   const rows = all.map(function (p) {
     let m = majors.indexOf(p.major);
     if (m < 0) m = majors.push(p.major) - 1;
-    return [p.otp, p.email.toLowerCase(), m, p.claimed ? 1 : 0, p.vouched ? 1 : 0];
+    return [p.otp, p.email.toLowerCase(), m, p.claimed ? 1 : 0, p.vouched ? 1 : 0, p.sid, p.name];
   });
   return { majors: majors, rows: rows };
 }
 function saveRoster_(all) { cachePut_('roster', { at: Date.now(), v: pack_(all) }, 600); }
 
-/** หาคนจากรายชื่อย่อที่จำไว้ key เป็น OTP หรืออีเมลตัวเล็ก ไม่พบ = null ให้ไปหาในชีตต่อ */
+/** หาคนจากรายชื่อย่อที่จำไว้ key เป็น OTP อีเมลตัวเล็ก หรือรหัสนักศึกษา ไม่พบ = null ให้ไปหาในชีตต่อ */
 function quick_(key) {
   const r = fresh_('roster', 45, function () { return pack_(people_()); });
-  const x = r.rows.filter(function (row) { return row[0] === key || row[1] === key; })[0];
+  const x = r.rows.filter(function (row) { return row[0] === key || row[1] === key || (row[5] && row[5] === key); })[0];
   if (!x) return null;
   const mark = cacheGet_('mark_' + x[0]); // เจ้าหน้าที่เพิ่งกดในช่วงที่รายชื่อย่อยังไม่ทันอัปเดต
-  return { otp: x[0], major: r.majors[x[2]], claimed: !!x[3] || mark === 'claim', vouched: !!x[4] || mark === 'vouch' };
+  return { otp: x[0], major: r.majors[x[2]], name: x[6] || '', claimed: !!x[3] || mark === 'claim', vouched: !!x[4] || mark === 'vouch' };
 }
 
 /** OTP ที่ทำแบบประเมินแล้ว ถ้าคนใน need ยังไม่อยู่ในรายการ จะอ่านคำตอบล่าสุดก่อนตอบว่าไม่พบ */
@@ -79,7 +79,8 @@ function isBusy_(message) { return /BUSY|พร้อมกัน|มากเ�
 function status_(p, need) {
   const evaluated = p.vouched || !!done_(need)[p.otp];
   const formUrl = (PropertiesService.getScriptProperties().getProperty('EVALUATE_URL') || '').replace('=000000', '=' + p.otp) +
-    (p.major ? '&' + EVALUATE_MAJOR_ENTRY + '=' + encodeURIComponent(p.major) : '');
+    (p.major ? '&' + EVALUATE_MAJOR_ENTRY + '=' + encodeURIComponent(choice_('evaluate', p.major)) : '') +
+    (p.name && EVALUATE_NAME_ENTRY ? '&' + EVALUATE_NAME_ENTRY + '=' + encodeURIComponent(p.name) : '');
   return { found: true, otp: p.otp, evaluated: evaluated, claimed: p.claimed, formUrl: formUrl,
            qr: evaluated && !p.claimed ? qrBase64_(webAppUrl_(cfg_()) + '?otp=' + p.otp) : '' };
 }
@@ -91,4 +92,58 @@ function firstStatus_(code) {
   try { const p = quick_(code); return p ? status_(p, []) : null; }
   catch (e) { return null; }
   finally { cacheOnly = false; }
+}
+
+/* ---------- ตรวจรายชื่อบัณฑิตด้วยรหัสนักศึกษา ---------- */
+
+/** รหัสนักศึกษา -> [ชื่อ-สกุล, สาขา, ระดับ] อ่านเฉพาะ 4 คอลัมน์นี้ ไม่แตะเบอร์โทรและอีเมล */
+function grads_(age) {
+  return fresh_('grads', age, function () {
+    const sheet = SpreadsheetApp.openById(GRADS_SHEET).getSheetByName('รายชื่อ');
+    if (!sheet) throw new Error('ไม่พบแท็บ "รายชื่อ" ในชีตรายชื่อผู้รับปริญญา');
+    const rows = sheet.getDataRange().getDisplayValues(), head = rows[0].map(function (h) { return h.trim(); });
+    const col = ['รหัสนักศึกษา', 'ชื่อ-สกุล', 'สาขาวิชา', 'ระดับ'].map(function (h) {
+      const i = head.indexOf(h);
+      if (i < 0) throw new Error('ชีตรายชื่อผู้รับปริญญาไม่มีคอลัมน์ "' + h + '"');
+      return i;
+    });
+    const out = {};
+    rows.slice(1).forEach(function (r) {
+      const id = digits_(r[col[0]]);
+      if (id.length === 9) out[id] = col.slice(1).map(function (i) { return r[i].replace(/\s+/g, ' ').trim(); });
+    });
+    return out;
+  });
+}
+
+/** หาตัวเลือกสาขาในฟอร์มที่ตรงกัน แม้ฟอร์มจะพิมพ์ "เเ" แทน "แ" เพราะฟอร์มต้องได้ข้อความที่ตรงทุกตัวจึงจะเลือกให้ */
+function choice_(form, major, level) {
+  const plain = function (t) { return t.replace(/เเ/g, 'แ').replace(/\s+/g, ''); };
+  let options;
+  try {
+    options = fresh_('choices', 300, function () {
+      const read = function (id) {
+        const item = FormApp.openById(id).getItems().filter(function (i) { return i.getTitle().trim() === CONFIG.majorField; })[0];
+        if (!item) return [];
+        const list = item.getType() === FormApp.ItemType.LIST ? item.asListItem() : item.asMultipleChoiceItem();
+        return list.getChoices().map(function (c) { return c.getValue(); });
+      };
+      return { register: read(CONFIG.registerFormId), evaluate: read(CONFIG.evaluateFormId) };
+    })[form];
+  } catch (e) { return major; }
+  const want = [major + '(ระดับ' + level + ')', major].map(plain);
+  return options.filter(function (o) { return plain(o) === want[0]; })[0] || options.filter(function (o) { return plain(o) === want[1]; })[0] || major;
+}
+
+/** หน้าลงทะเบียนเรียกใช้ได้โดยไม่มี PIN จึงตอบเฉพาะชื่อและสาขา */
+function lookupStudent(id, email) {
+  const sid = digits_(id), low = String(email || '').trim().toLowerCase().slice(0, 200);
+  if (sid.length !== 9) return { found: false };
+  const g = grads_(300)[sid] || grads_(10)[sid]; // ไม่พบ = อาจเพิ่งเพิ่มชื่อในชีต
+  if (!g) return { found: false };
+  const rows = fresh_('roster', 45, function () { return pack_(people_()); }).rows;
+  const bySid = rows.filter(function (r) { return r[5] === sid; })[0], byMail = rows.filter(function (r) { return r[1] === low; })[0];
+  const dup = bySid ? (bySid[1] === low ? 'same' : 'other') : byMail ? (byMail[5] ? 'email' : 'same') : '';
+  return { found: true, name: g[0], major: choice_('register', g[1], g[2]), dup: dup,
+           hint: dup === 'other' ? bySid[1].replace(/^(.).*(@.*)$/, '$1***$2') : '' };
 }

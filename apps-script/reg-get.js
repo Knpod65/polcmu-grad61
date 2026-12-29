@@ -20,7 +20,7 @@ function get(q,tries){
   run(function(r){
     if(!r.found){
       if(tries>0)return setTimeout(function(){get(q,tries-1)},2500);
-      $('go').disabled=false;$('join').hidden=false;return say('ไม่พบอีเมลนี้ ตรวจตัวสะกดให้ตรงกับที่พิมพ์ในฟอร์มลงทะเบียน','bad');
+      $('go').disabled=false;$('join').hidden=false;return say('ไม่พบการลงทะเบียน ตรวจอีเมลหรือรหัสให้ตรงกับที่ใส่ในฟอร์มลงทะเบียน','bad');
     }
     try{localStorage.setItem('grad_me',r.otp)}catch(e){}
     cur=r.otp;$('how').textContent='แคปหน้าจอนี้เก็บไว้ได้เลย';

@@ -1,28 +1,91 @@
-<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ลงทะเบียน งานแสดงความยินดีบัณฑิตฯ ครั้งที่ 61</title><link rel="stylesheet" href="../assets/ci.css"><link rel="stylesheet" href="../assets/start.css?v=2"></head><body><header class="hero start"><img src="../assets/logo-61-white.png" alt="Graduated POL CMU 61 คณะรัฐศาสตร์และรัฐประศาสนศาสตร์"><h1><span class="ln"><span>งานแสดงความยินดีบัณฑิต</span> <span>มหาบัณฑิต</span></span> <span class="ln"><span>ดุษฎีบัณฑิตกิตติมศักดิ์</span> <span>และนักศึกษาเก่าดีเด่น</span> <span>ครั้งที่ 61</span></span></h1><p>คณะรัฐศาสตร์และรัฐประศาสนศาสตร์ มช.<br>10 มกราคม 2570 เวลา 14.00-16.30 น.</p></header>
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ลงทะเบียน งานแสดงความยินดีบัณฑิตฯ ครั้งที่ 61</title><link rel="stylesheet" href="../assets/ci.css"><link rel="stylesheet" href="../assets/start.css?v=3"></head><body><header class="hero start"><img src="../assets/logo-61-white.png" alt="Graduated POL CMU 61 คณะรัฐศาสตร์และรัฐประศาสนศาสตร์"><h1><span class="ln"><span>งานแสดงความยินดีบัณฑิต</span> <span>มหาบัณฑิต</span></span> <span class="ln"><span>ดุษฎีบัณฑิตกิตติมศักดิ์</span> <span>และนักศึกษาเก่าดีเด่น</span> <span>ครั้งที่ 61</span></span></h1><p>คณะรัฐศาสตร์และรัฐประศาสนศาสตร์ มช.<br>10 มกราคม 2570 เวลา 14.00-16.30 น.</p></header>
 <main class="enter">
 <p class="msg bad" id="msg" role="alert"></p>
 <form class="card" id="start" novalidate>
   <label for="email">อีเมลของคุณ</label>
   <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false">
-  <button>ไปกรอกฟอร์มลงทะเบียน</button>
+  <label for="sid">รหัสนักศึกษา</label>
+  <input id="sid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="เลข 9 หลัก">
+  <button id="go">ตรวจรายชื่อ</button>
 </form>
-<p class="muted">ระบบจะใส่อีเมลนี้ในฟอร์มให้ ส่งฟอร์มแล้วกดลิงก์รับ QR ได้เลย ไม่ต้องพิมพ์อีเมลอีกครั้ง</p>
+<div class="card center" id="ok" hidden>
+  <p class="muted" style="margin:0">ตรวจว่าเป็นชื่อของคุณ</p>
+  <h2 id="name" tabindex="-1" style="margin:6px 0"></h2>
+  <p id="info" style="margin:0 0 16px;white-space:pre-line"></p>
+  <button id="yes" type="button">ใช่ ไปกรอกฟอร์มลงทะเบียน</button>
+  <button class="link" id="no" type="button">ไม่ใช่ชื่อฉัน แก้รหัสนักศึกษา</button>
+</div>
+<div class="card center" id="had" hidden>
+  <h2 style="margin:0 0 6px">ลงทะเบียนไว้แล้ว</h2>
+  <p id="why" style="margin:0 0 16px"></p>
+  <a class="btn" id="qr" href="../qr/">รับ QR และ OTP</a>
+  <button class="link" id="back" type="button">กลับไปแก้ข้อมูล</button>
+</div>
+<p class="muted">ระบบจะใส่ชื่อ สาขา และรหัสในฟอร์มให้ ส่งฟอร์มแล้วกดลิงก์รับ QR ได้เลย</p>
+<p class="muted">จำรหัสไม่ได้ หรือมีปัญหา โทร <a href="tel:053941858">053-941858</a> (คุณมาธวี)</p>
+<p class="muted" id="skip" hidden>ถ้ายังตรวจไม่ได้ <a id="self" href="#">กรอกฟอร์มเองได้เลย</a></p>
 <noscript><p><a href="https://docs.google.com/forms/d/e/1FAIpQLScfhiI0CDJY9N1qVnT_IOVHlF91FHLuKvzsbQqH6SyMywuLFw/viewform">เปิดฟอร์มลงทะเบียน</a></p></noscript>
 </main><script>
-var sure='';
-document.getElementById('start').addEventListener('submit',function(e){
+var API='https://script.google.com/macros/s/AKfycbwv_aCNxFleWel4itNC5Yu0Zx3cprlLUv3eSH7Eo1tyJIU8KSRgnyfIAJpQVYFFe6bHTQ/exec';
+var FORM='https://docs.google.com/forms/d/e/1FAIpQLScfhiI0CDJY9N1qVnT_IOVHlF91FHLuKvzsbQqH6SyMywuLFw/viewform?usp=pp_url';
+var $=function(i){return document.getElementById(i)},sure='',asked={},me=null;
+function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'bad')}
+function show(id){['start','ok','had'].forEach(function(x){$(x).hidden=x!==id})}
+function sid(){return $('sid').value.replace(/[๐-๙]/g,function(d){return d.charCodeAt(0)-0x0E50}).replace(/\D/g,'')}
+function mailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)}
+// ถามเซิร์ฟเวอร์ เงียบ 10 วินาทีหรือล้มเหลวจะถามซ้ำเองหนึ่งครั้ง
+function ask(id,email){
+  var k=id+'|'+email.toLowerCase();
+  if(!asked[k]){asked[k]=go(1);asked[k].catch(function(){delete asked[k]})}
+  return asked[k];
+  function go(left){
+    var stop=new AbortController(),t=setTimeout(function(){stop.abort()},left?10000:15000);
+    return fetch(API,{method:'POST',credentials:'omit',signal:stop.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'lookupStudent',args:[id,email]})})
+      .then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error);clearTimeout(t);return r.result})
+      .catch(function(e){clearTimeout(t);if(left&&navigator.onLine!==false)return new Promise(function(ok){setTimeout(ok,500+Math.random()*1000)}).then(function(){return go(left-1)});throw e});
+  }
+}
+function form(p){ // จำอีเมลไว้ในเครื่องนี้เท่านั้น ให้หน้า ../qr/ ใช้หลังส่งฟอร์ม
+  try{localStorage.setItem('grad_email',JSON.stringify({email:p.email,at:Date.now()}))}catch(x){}
+  var u=FORM+'&emailAddress='+encodeURIComponent(p.email);
+  if(p.name)u+='&entry.1848346743='+encodeURIComponent(p.name)+'&entry.727677340='+p.id+(p.major?'&entry.2111443884='+encodeURIComponent(p.major):'');
+  location.href=u;
+}
+// พิมพ์ครบแล้วเริ่มถามไว้ก่อน ตอนกดปุ่มจะได้ไม่ต้องรอ
+$('sid').addEventListener('input',function(){var e=$('email').value.trim();if(sid().length===9&&mailOk(e))ask(sid(),e).catch(function(){})});
+$('start').addEventListener('submit',function(e){
   e.preventDefault();
-  var box=document.getElementById('email'),msg=document.getElementById('msg'),email=box.value.trim();
-  function warn(t){msg.textContent=t;box.focus()}
-  if(!email)return warn('กรุณาใส่อีเมล');
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return warn('อีเมลไม่ครบ ตัวอย่างที่ถูกคือ name@cmu.ac.th');
+  var email=$('email').value.trim(),id=sid();
+  function warn(t,box){say(t);$(box).focus()}
+  if(!email)return warn('กรุณาใส่อีเมล','email');
+  if(!mailOk(email))return warn('อีเมลไม่ครบ ตัวอย่างที่ถูกคือ name@cmu.ac.th','email');
   // เตือนโดเมนที่พิมพ์ผิดบ่อย กดปุ่มซ้ำโดยไม่แก้ = ยืนยันว่าถูกแล้ว
   var at=email.split('@'),fix={'gmail.con':'gmail.com','gmail.co':'gmail.com','gmail.cm':'gmail.com','gmail.om':'gmail.com','gmai.com':'gmail.com','gmial.com':'gmail.com','gamil.com':'gmail.com','gmaill.com':'gmail.com','gnail.com':'gmail.com','hotmail.con':'hotmail.com','hotmail.co':'hotmail.com','hotmai.com':'hotmail.com','hotmial.com':'hotmail.com','outlook.con':'outlook.com','icloud.con':'icloud.com','cmu.ac.t':'cmu.ac.th','cmu.ac':'cmu.ac.th','cmu.co.th':'cmu.ac.th'}[at[1].toLowerCase()];
-  if(fix&&sure!==email){sure=email;return warn('หมายถึง '+at[0]+'@'+fix+' ใช่ไหม ถ้าใช่ให้แก้ก่อน ถ้าพิมพ์ถูกแล้วกดปุ่มอีกครั้ง')}
-  if(navigator.onLine===false)return warn('ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง');
-  msg.textContent='';
-  // จำไว้ในเครื่องนี้เท่านั้น ให้หน้า ../qr/ ใช้หลังส่งฟอร์ม
-  try{localStorage.setItem('grad_email',JSON.stringify({email:email,at:Date.now()}))}catch(x){}
-  location.href='https://docs.google.com/forms/d/e/1FAIpQLScfhiI0CDJY9N1qVnT_IOVHlF91FHLuKvzsbQqH6SyMywuLFw/viewform?usp=pp_url&emailAddress='+encodeURIComponent(email);
+  if(fix&&sure!==email){sure=email;return warn('หมายถึง '+at[0]+'@'+fix+' ใช่ไหม ถ้าใช่ให้แก้ก่อน ถ้าพิมพ์ถูกแล้วกดปุ่มอีกครั้ง','email')}
+  if(!id)return warn('กรุณาใส่รหัสนักศึกษา','sid');
+  if(id.length!==9)return warn('รหัสนักศึกษาต้องมี 9 หลัก ตอนนี้มี '+id.length+' หลัก','sid');
+  if(navigator.onLine===false)return say('ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง');
+  $('go').disabled=true;say('กำลังตรวจรายชื่อ','busy');
+  ask(id,email).then(function(r){
+    $('go').disabled=false;
+    if(!r.found)return warn('ไม่พบรหัสนี้ในรายชื่อบัณฑิต ตรวจตัวเลขอีกครั้ง ถ้าถูกแล้วโทร 053-941858 (คุณมาธวี)','sid');
+    say('');
+    if(r.dup==='email')return warn('อีเมลนี้มีผู้ลงทะเบียนด้วยรหัสอื่นแล้ว ใช้อีเมลของคุณเอง 1 คนต่อ 1 อีเมล','email');
+    if(r.dup){
+      $('why').textContent=r.dup==='same'?'รหัสและอีเมลนี้ลงทะเบียนเรียบร้อยแล้ว ไม่ต้องกรอกฟอร์มซ้ำ':'รหัสนี้ลงทะเบียนด้วยอีเมล '+r.hint+' ถ้าไม่ใช่อีเมลของคุณ โทรแจ้งคุณมาธวี';
+      try{r.dup==='same'?localStorage.setItem('grad_email',JSON.stringify({email:email,at:Date.now()})):localStorage.removeItem('grad_email')}catch(x){}
+      return show('had');
+    }
+    me={id:id,email:email,name:r.name,major:r.major};
+    $('name').textContent=r.name;$('info').textContent=r.major+'\nรหัส '+id;show('ok');$('name').focus();
+  },function(e){
+    $('go').disabled=false;$('skip').hidden=false;
+    say(navigator.onLine===false?'ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง':/BUSY/.test(e.message)?'มีผู้ใช้งานพร้อมกันมาก รอสักครู่แล้วลองอีกครั้ง':'ระบบไม่ตอบ รอสักครู่แล้วลองอีกครั้ง');
+  });
 });
+$('yes').addEventListener('click',function(){form(me)});
+$('no').addEventListener('click',function(){show('start');$('sid').value='';$('sid').focus()});
+$('back').addEventListener('click',function(){asked={};show('start');$('sid').focus()});
+$('self').addEventListener('click',function(e){e.preventDefault();form({email:$('email').value.trim()})});
+window.addEventListener('pageshow',function(e){if(e.persisted){asked={};show('start')}}); // กดย้อนกลับจากฟอร์ม
 </script></body></html>

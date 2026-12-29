@@ -17,7 +17,7 @@ main{display:flex;flex-direction:column}#work{display:contents}
     <button id="scan" type="button">สแกน QR ด้วยกล้อง</button>
   </div>
   <form class="card" id="find">
-    <label for="q">OTP ชื่อ หรืออีเมล</label>
+    <label for="q">OTP ชื่อ อีเมล หรือรหัสนักศึกษา</label>
     <input id="q" autocomplete="off">
     <button>ค้นหา</button>
   </form>
@@ -184,7 +184,7 @@ $('scan').addEventListener('click',function(){
 });
 document.addEventListener('visibilitychange',function(){if(document.hidden&&cam)stopCam()});
 $('login').addEventListener('submit',function(e){e.preventDefault();if(!$('pin').value.trim())return say('กรุณาใส่ PIN','bad');if(!$('who').value.trim())return say('กรุณาใส่ชื่อเจ้าหน้าที่ ระบบจะบันทึกว่าใครเช็กอินหรือจ่ายของ','bad');pin=$('pin').value.trim();who=$('who').value.trim();$('pin').value='';find(D.code)});
-$('find').addEventListener('submit',function(e){e.preventDefault();var q=$('q').value.trim();if(!q)return say('พิมพ์ OTP ชื่อ หรืออีเมลก่อนค้นหา','bad');find(q)});
+$('find').addEventListener('submit',function(e){e.preventDefault();var q=$('q').value.trim();if(!q)return say('พิมพ์ OTP ชื่อ อีเมล หรือรหัสนักศึกษาก่อนค้นหา','bad');find(q)});
 $('out').addEventListener('click',function(){logout();say('')});
 pin=store.get('grad_pin');who=store.get('grad_who');$('who').value=who;
 if(pin)find(D.code);
