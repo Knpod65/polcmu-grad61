@@ -1,7 +1,8 @@
 .or{text-align:center;margin:12px 0}
 .card h2{font-size:23px;line-height:1.45;margin:0 0 6px;color:#071B52}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;width:fit-content;margin:0 auto;padding:2px 18px;background:#fff;border-radius:14px;font-size:16px}
-.who .link{font-size:16px}</style></head><body><header class="hero"><img src="https://knpod65.github.io/polcmu-grad61/assets/logo-pol-cmu-white.png" width="480" height="98" alt="POL CMU"><h1>รับของที่ระลึก</h1></header>
+.who .link{font-size:16px}
+#mine:empty{display:none}</style></head><body><header class="hero"><img src="https://knpod65.github.io/polcmu-grad61/assets/logo-pol-cmu-white.png" width="480" height="98" alt="POL CMU"><h1>รับของที่ระลึก</h1></header>
 <main>
 <p class="msg" id="msg" role="alert"></p>
 <form class="card" id="ask" novalidate hidden>
@@ -15,10 +16,10 @@
 </form>
 <div class="card center" id="wait" role="status" hidden><i class="spin"></i><h2 id="wt"></h2><p id="ws"></p></div>
 <div class="card" id="todo" hidden>
-  <h2>ทำแบบประเมินก่อนรับของที่ระลึก</h2>
+  <h2>ทำแบบประเมินก่อนรับของ</h2>
   <p>ส่งเสร็จแล้วกดลิงก์ท้ายฟอร์ม QR รับของจะขึ้นที่หน้านี้</p>
   <a class="btn" data-form target="_top">ทำแบบประเมิน</a>
-  <p style="margin:12px 0 0">ส่งแล้วแต่ QR ไม่ขึ้น? <button class="link" data-again type="button">ตรวจอีกครั้ง</button></p>
+  <p style="margin:12px 0 0">ส่งแล้วแต่ QR ไม่ขึ้น? <button class="link" style="display:inline" data-again type="button">ตรวจอีกครั้ง</button></p>
 </div>
 <div class="card" id="miss" hidden>
   <h2>ยังไม่พบแบบประเมินของคุณ</h2>
@@ -42,7 +43,7 @@ var store=mem('grad_me'), went=mem('grad_went'); // went = OTP ที่กด�
 function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'')}
 function only(id){
   ['ask','wait','todo','miss','done','got','err'].forEach(function(x){$(x).hidden=x!==id});
-  $('who').hidden=id==='ask'||id==='wait'||(id!=='err'&&!me);$('mine').textContent=me?'OTP '+me.slice(0,3)+' '+me.slice(3):'';
+  $('who').hidden=id==='ask'||id==='wait'||(id!=='err'&&!me);$('mine').textContent=me&&id!=='done'?'OTP '+me.slice(0,3)+' '+me.slice(3):'';
 }
 function ask(t){me='';only('ask');$('join').hidden=true;$('go').disabled=$('pick').disabled=false;say(t||'',t?'bad':'')}
 // เรียกเซิร์ฟเวอร์แบบมีเวลาจำกัด ถ้าเงียบเกินกำหนดให้ถือว่าไม่ตอบ หน้าเว็บจะได้ไม่ค้าง
