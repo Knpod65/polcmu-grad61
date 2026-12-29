@@ -1,5 +1,3 @@
-.hero{padding-bottom:210px;background:linear-gradient(180deg,rgba(244,247,255,0),#F4F7FF) center bottom/100% 80px no-repeat,url(ridge.webp) center bottom 0/max(100%,560px) 150px no-repeat,linear-gradient(180deg,#071D61,#0A338A 34%,#1443A5 54%,#3871D8 72%,#A9C2F6 88%,#F4F7FF)}
-main{position:relative;margin-top:-176px}
 main.wide{max-width:440px}
 .pass{filter:drop-shadow(0 22px 34px rgba(7,27,82,.34));margin:0 0 20px}
 .pass>div{background:#fff;text-align:center}
