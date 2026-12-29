@@ -1,8 +1,10 @@
 /* หน้าเริ่มลงทะเบียน */
 .start{padding:0 24px 0}
-.start img{width:208px;margin:0 auto 34px;padding-top:44px;box-sizing:content-box}
-.start h1{font-size:clamp(34px,10vw,56px);line-height:1.3}
-.start p{margin-top:14px;font-size:18px}
+.start img{width:208px;margin:0 auto 24px;padding-top:44px;box-sizing:content-box}
+.start h1{font-size:clamp(18px,5.9vw,30px);line-height:1.5}
+.start h1 span{white-space:nowrap}
+.start h1 .ln{white-space:normal}
+.start p{margin-top:14px;font-size:clamp(15px,4.6vw,18px)}
 .enter{margin-top:136px}
 .enter form{margin:0 0 16px}
-@media (min-width:700px){.start img{width:260px}.enter{margin-top:max(120px,9vw)}}
+@media (min-width:700px){.start img{width:260px}.start h1{font-size:clamp(30px,4vw,46px);line-height:1.4}.start h1 .ln{display:block}.enter{margin-top:max(120px,9vw)}}
