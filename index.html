@@ -10,6 +10,7 @@ main{display:flex;flex-direction:column}#work{display:contents}
   <button>เข้าใช้งาน</button>
 </form>
 <div id="work" hidden>
+  <p class="msg bad" id="alarm" role="alert" hidden>แบบประเมินไม่มีช่อง "รหัส OTP ที่ใช้เช็กอิน" ผู้ร่วมงานจะไม่ได้ QR รับของ แจ้งผู้ดูแลระบบทันที</p>
   <p class="muted" id="stats"></p>
   <div class="card" id="cam">
     <video id="view" playsinline muted hidden></video>
@@ -33,16 +34,20 @@ main{display:flex;flex-direction:column}#work{display:contents}
     var r={withSuccessHandler:function(f){return runner(f,bad)},withFailureHandler:function(f){return runner(ok,f)}};
     ['staffFind','staffMark'].forEach(function(fn){
       r[fn]=function(){
-        var stop=new AbortController(), timer=setTimeout(function(){stop.abort()},15000), answer;
-        fetch(API,{method:'POST',credentials:'omit',signal:stop.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},
-          body:JSON.stringify({fn:fn,args:[].slice.call(arguments)})})
-          .then(function(x){return x.json()})
-          .then(function(x){answer=x},function(){}) // ไม่ได้คำตอบ จึงไม่รู้ว่าระบบบันทึกไปแล้วหรือยัง
-          .then(function(){
-            clearTimeout(timer);
-            if(answer&&answer.ok)ok(answer.result);
-            else bad(new Error(answer?answer.error:'NO_ANSWER'));
-          });
+        var args=[].slice.call(arguments);
+        // ค้นหาไม่เปลี่ยนข้อมูล เงียบหรือคนเยอะจึงถามซ้ำเองได้ ส่วนการบันทึกให้เจ้าหน้าที่ตรวจผลก่อน
+        (function go(left){
+          var stop=new AbortController(), timer=setTimeout(function(){stop.abort()},left?8000:15000), answer;
+          fetch(API,{method:'POST',credentials:'omit',signal:stop.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
+            .then(function(x){return x.json()})
+            .then(function(x){answer=x},function(){}) // ไม่ได้คำตอบ จึงไม่รู้ว่าระบบบันทึกไปแล้วหรือยัง
+            .then(function(){
+              clearTimeout(timer);
+              if(answer&&answer.ok)return ok(answer.result);
+              if(left&&navigator.onLine!==false&&(!answer||/BUSY/.test(answer.error)))return setTimeout(function(){go(left-1)},500+Math.random()*1000);
+              bad(new Error(answer?answer.error:'NO_ANSWER'));
+            });
+        })(fn==='staffFind'?1:0);
       };
     });
     return r;
@@ -54,7 +59,7 @@ var D={code:(/[?&]otp=(\d{6})/.exec(location.search)||[])[1]||''}, $=function(i)
 var store={get:function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},
   set:function(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
 function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'')}
-function stats(s){$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+(s.vouched?' | ยืนยันแทน '+s.vouched:'')+' | รับของ '+s.claimed}
+function stats(s){if('alarm' in s)$('alarm').hidden=!s.alarm;$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+(s.vouched?' | ยืนยันแทน '+s.vouched:'')+' | รับของ '+s.claimed}
 function busy(b){document.querySelectorAll('button').forEach(function(x){x.disabled=b})}
 function fail(e){
   busy(false);last.otp=''; // ให้สแกน QR เดิมซ้ำเพื่อตรวจผลได้ทันที
@@ -62,7 +67,7 @@ function fail(e){
     return say(navigator.onLine===false?'ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง':$('work').hidden?'เน็ตช้าหรือหลุด รีเฟรชหน้าแล้วลองอีกครั้ง':'เน็ตช้าหรือหลุด สแกนคนเดิมอีกครั้งเพื่อตรวจผล','bad');
   if(/BAD_PIN/.test(e.message)){logout();return say('PIN ไม่ถูกต้อง','bad')}
   if(/PIN_LOCKED/.test(e.message)){logout();return say('มีการใส่ PIN ผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่','bad')}
-  say(/BUSY/.test(e.message)?'มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณากดอีกครั้ง':'เกิดข้อผิดพลาด: '+e.message,'bad');
+  say(/BUSY|พร้อมกัน|มากเกินไป|simultaneous|too many/i.test(e.message)?'มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณากดอีกครั้ง':'เกิดข้อผิดพลาด: '+e.message,'bad');
 }
 function logout(){stopCam();pin='';store.set('grad_pin','');$('login').hidden=false;$('work').hidden=true;$('out').hidden=true;$('list').textContent=''}
 function find(q){
