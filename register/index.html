@@ -1,16 +1,26 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ลงทะเบียน งานแสดงความยินดีบัณฑิต ครั้งที่ 61</title><link rel="stylesheet" href="../assets/ci.css"><link rel="stylesheet" href="../assets/start.css"></head><body><header class="hero start"><img src="../assets/logo-61-white.png" alt="Graduated POL CMU 61 คณะรัฐศาสตร์และรัฐประศาสนศาสตร์"><h1>งานแสดงความยินดีบัณฑิต ครั้งที่ 61</h1><p>คณะรัฐศาสตร์และรัฐประศาสนศาสตร์ มช.<br>10 มกราคม 2570 เวลา 14.00-16.30 น.</p></header>
 <main class="enter">
-<form class="card" id="start">
+<p class="msg bad" id="msg" role="alert"></p>
+<form class="card" id="start" novalidate>
   <label for="email">อีเมลของคุณ</label>
-  <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+  <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false">
   <button>ไปกรอกฟอร์มลงทะเบียน</button>
 </form>
 <p class="muted">ระบบจะใส่อีเมลนี้ในฟอร์มให้ ส่งฟอร์มแล้วกดลิงก์รับ QR ได้เลย ไม่ต้องพิมพ์อีเมลอีกครั้ง</p>
 <noscript><p><a href="https://docs.google.com/forms/d/e/1FAIpQLScfhiI0CDJY9N1qVnT_IOVHlF91FHLuKvzsbQqH6SyMywuLFw/viewform">เปิดฟอร์มลงทะเบียน</a></p></noscript>
 </main><script>
+var sure='';
 document.getElementById('start').addEventListener('submit',function(e){
   e.preventDefault();
-  var email=document.getElementById('email').value.trim();
+  var box=document.getElementById('email'),msg=document.getElementById('msg'),email=box.value.trim();
+  function warn(t){msg.textContent=t;box.focus()}
+  if(!email)return warn('กรุณาใส่อีเมล');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return warn('อีเมลไม่ครบ ตัวอย่างที่ถูกคือ name@cmu.ac.th');
+  // เตือนโดเมนที่พิมพ์ผิดบ่อย กดปุ่มซ้ำโดยไม่แก้ = ยืนยันว่าถูกแล้ว
+  var at=email.split('@'),fix={'gmail.con':'gmail.com','gmail.co':'gmail.com','gmail.cm':'gmail.com','gmail.om':'gmail.com','gmai.com':'gmail.com','gmial.com':'gmail.com','gamil.com':'gmail.com','gmaill.com':'gmail.com','gnail.com':'gmail.com','hotmail.con':'hotmail.com','hotmail.co':'hotmail.com','hotmai.com':'hotmail.com','hotmial.com':'hotmail.com','outlook.con':'outlook.com','icloud.con':'icloud.com','cmu.ac.t':'cmu.ac.th','cmu.ac':'cmu.ac.th','cmu.co.th':'cmu.ac.th'}[at[1].toLowerCase()];
+  if(fix&&sure!==email){sure=email;return warn('หมายถึง '+at[0]+'@'+fix+' ใช่ไหม ถ้าใช่ให้แก้ก่อน ถ้าพิมพ์ถูกแล้วกดปุ่มอีกครั้ง')}
+  if(navigator.onLine===false)return warn('ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง');
+  msg.textContent='';
   // จำไว้ในเครื่องนี้เท่านั้น ให้หน้า ../qr/ ใช้หลังส่งฟอร์ม
   try{localStorage.setItem('grad_email',JSON.stringify({email:email,at:Date.now()}))}catch(x){}
   location.href='https://docs.google.com/forms/d/e/1FAIpQLScfhiI0CDJY9N1qVnT_IOVHlF91FHLuKvzsbQqH6SyMywuLFw/viewform?usp=pp_url&emailAddress='+encodeURIComponent(email);
