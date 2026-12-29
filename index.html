@@ -1,29 +1,9 @@
-<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>เจ้าหน้าที่ | เช็กอินและรับของ</title><style>
-*{box-sizing:border-box}
-body{margin:0;background:#f4f6f3;color:#1d2b24;font:17px/1.6 "Noto Sans Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif}
-main{max-width:440px;margin:0 auto;padding:28px 18px 48px}
-h1{font-size:24px;line-height:1.4;margin:0 0 6px}
-p{margin:0 0 14px}
-.muted{color:#55655c;font-size:15px}
-.card{background:#fff;border:1px solid #d9e1db;border-radius:12px;padding:18px;margin:16px 0}
-label{display:block;font-weight:600;margin:0 0 6px}
-input{width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid #8a9a90;border-radius:8px;margin:0 0 14px;background:#fff;color:inherit}
-button{width:100%;font:inherit;font-weight:600;padding:13px;border:0;border-radius:8px;background:#1f6b4a;color:#fff;cursor:pointer}
-button:disabled{opacity:.55;cursor:default}
-input:focus-visible,button:focus-visible{outline:3px solid #7fb89c;outline-offset:2px}
-.msg{margin:14px 0 0}
-.bad{color:#a12a1e;font-weight:600}
-.good{color:#1f6b4a;font-weight:600}
-.code{font:700 40px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;margin:8px 0}
-.qr{display:block;width:100%;max-width:260px;margin:12px auto;image-rendering:pixelated}
-.center{text-align:center}
-.link{background:none;color:#1f6b4a;text-decoration:underline;width:auto;padding:6px 0}
-[hidden]{display:none!important}
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>เจ้าหน้าที่ | เช็กอินและรับของ</title><link rel="stylesheet" href="assets/ci.css"><style>
 main{display:flex;flex-direction:column}#work{display:contents}
 #stats{order:1}#cam{order:2;margin-bottom:0}#msg{order:3}#list{order:4}#find{order:5}#out{order:6;align-self:flex-start}
 #view{display:block;width:100%;height:38vh;object-fit:cover;border-radius:8px;background:#000;margin:0 0 12px}
-#view.rest{height:1px;margin:0;opacity:0}</style></head><body><main>
-<h1>เช็กอินและรับของที่ระลึก</h1>
+#view.rest{height:1px;margin:0;opacity:0}</style></head><body><header class="hero"><img src="assets/logo-pol-cmu-white.png" width="480" height="98" alt="POL CMU"><h1>เช็กอินและรับของที่ระลึก</h1></header>
+<main>
 <form class="card" id="login">
   <label for="pin">PIN เจ้าหน้าที่</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
   <label for="who">ชื่อเจ้าหน้าที่</label><input id="who" autocomplete="off">
