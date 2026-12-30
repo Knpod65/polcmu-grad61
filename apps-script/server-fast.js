@@ -147,3 +147,68 @@ function lookupStudent(id, email) {
   return { found: true, name: g[0], major: choice_('register', g[1], g[2]), dup: dup,
            hint: dup === 'other' ? bySid[1].replace(/^(.).*(@.*)$/, '$1***$2') : '' };
 }
+
+/* ---------- กันลงทะเบียนซ้ำ: 1 รหัสนักศึกษา = 1 OTP และ 1 อีเมล = 1 คน ---------- */
+
+let lastDupes = null;
+
+/** แยกคำตอบฟอร์มเป็นคนใหม่ (add) กับรายการซ้ำ ไม่แตะคนที่ได้ OTP แล้ว
+ *  alias   อีเมลใหม่ของรหัสที่มี OTP แล้ว ใช้ OTP ใบแรก
+ *  blocked รหัสที่ยังไม่ได้ OTP เพราะใช้อีเมลของคนอื่น  shared อีเมลที่มีมากกว่า 1 คน ต้องถามรหัสแทน
+ *  list    รายการที่เจ้าหน้าที่ต้องติดตาม */
+function sortAnswers_(answers, people) {
+  const mail = {}, sid = {}, late = [], seen = {}, out = { add: [], alias: {}, blocked: {}, shared: [], list: [] };
+  const plain = function (n) { return String(n || '').replace(/\s+/g, '').replace(/^(นางสาว|นาย|นาง)/, ''); };
+  const own = function (email, id, name) { mail[email] = id || '-'; if (id) sid[id] = { email: email, name: plain(name) }; };
+  people.forEach(function (p) { own(p.email.toLowerCase(), p.sid, p.name); });
+  answers.forEach(function (r) {
+    const email = r.email.toLowerCase(), id = r.sid && r.sid.length === 9 ? r.sid : '';
+    if (id && sid[id]) { if (sid[id].email !== email) late.push([r, email, id]); }
+    else if (!mail[email]) { out.add.push(r); own(email, id, r.name); }
+    else if (id && mail[email] !== '-') late.push([r, email, id]);
+  });
+  late.forEach(function (x) { // ตรวจหลังอ่านครบ เพราะคนที่ติดอาจลงใหม่ด้วยอีเมลตัวเองแล้ว
+    const r = x[0], email = x[1], id = x[2], key = email + '|' + id;
+    if (seen[key]) return;
+    seen[key] = true;
+    if (!sid[id]) {
+      out.blocked[id] = 1;
+      if (out.shared.indexOf(email) < 0) out.shared.push(email);
+      out.list.push({ why: 'email', name: r.name, sid: id, email: email });
+      return;
+    }
+    if (sid[id].email === email) return;
+    if (!mail[email]) out.alias[email] = id;
+    if (r.sid === id && sid[id].name !== plain(r.name)) out.list.push({ why: 'sid', name: r.name, sid: id, email: email });
+  });
+  // คนที่เคยติดแล้วลงใหม่สำเร็จ ไม่ต้องติดตามอีก
+  const mine = {};
+  answers.forEach(function (r) { if (sid[r.sid] && sid[r.sid].email === r.email.toLowerCase()) mine[r.sid + '|' + plain(r.name)] = true; });
+  out.list = out.list.filter(function (x) { return x.why === 'email' || !mine[x.sid + '|' + plain(x.name)]; });
+  return out;
+}
+
+function keepDupes_(s) {
+  lastDupes = { alias: s.alias, blocked: s.blocked, shared: s.shared, list: s.list.slice(0, 50) };
+  cachePut_('dupes', { at: Date.now(), v: lastDupes }, 600);
+  return lastDupes;
+}
+
+function dupes_() {
+  try { return fresh_('dupes', 60, function () { const s = sortAnswers_(registrations_(), people_()); return { alias: s.alias, blocked: s.blocked, shared: s.shared, list: s.list.slice(0, 50) }; }); }
+  catch (e) { return { alias: {}, blocked: {}, shared: [], list: [] }; }
+}
+
+/** หาคนจาก OTP อีเมลตัวเล็ก หรือรหัสนักศึกษา คืน { person } หรือ { shared } หรือ { blocked } หรือ {} */
+function find_(key) {
+  const mail = key.indexOf('@') > 0;
+  if (mail && dupes_().shared.indexOf(key) >= 0) return { shared: true };
+  const hit = quick_(key);
+  if (hit) return { person: hit };
+  const match = function (all, k) { return all.filter(function (p) { return p.otp === k || (p.sid && p.sid === k) || p.email.toLowerCase() === k; })[0]; };
+  if (!mail && key.length !== 9) { const p = match(people_(), key); return p ? { person: p } : {}; }
+  const all = addPeople_(), d = lastDupes || dupes_(); // อาจเพิ่งลงทะเบียน
+  if (mail && d.shared.indexOf(key) >= 0) return { shared: true };
+  const person = match(all, key) || (d.alias[key] && match(all, d.alias[key]));
+  return person ? { person: person } : d.blocked[key] ? { blocked: true } : {};
+}

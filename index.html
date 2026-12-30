@@ -12,6 +12,7 @@ main{display:flex;flex-direction:column}#work{display:contents}
 <div id="work" hidden>
   <p class="msg" id="alarm" role="alert" style="background:#a3201c;color:#fff" hidden>แบบประเมินไม่มีช่อง <span style="white-space:nowrap">"รหัส OTP ที่ใช้เช็กอิน"</span> ผู้ร่วมงานจะไม่ได้ QR รับของ แจ้งผู้ดูแลระบบทันที</p>
   <p class="muted" id="stats"></p>
+  <details class="card" id="prob" hidden><summary id="probn" style="font-weight:700;cursor:pointer"></summary><div id="probs"></div></details>
   <div class="card" id="cam">
     <video id="view" playsinline muted hidden></video>
     <button id="scan" type="button">สแกน QR ด้วยกล้อง</button>
@@ -59,7 +60,16 @@ var D={code:(/[?&]otp=(\d{6})/.exec(location.search)||[])[1]||''}, $=function(i)
 var store={get:function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},
   set:function(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
 function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'')}
-function stats(s){if('alarm' in s)$('alarm').hidden=!s.alarm;$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+(s.vouched?' | ยืนยันแทน '+s.vouched:'')+' | รับของ '+s.claimed}
+// รายการลงทะเบียนที่อีเมลหรือรหัสซ้ำกับคนอื่น ให้ติดต่อก่อนวันงาน
+function problems(list){
+  $('prob').hidden=!list.length;$('probn').textContent='มี '+list.length+' รายการต้องติดตาม';$('probs').textContent='';
+  list.forEach(function(x){
+    var p=document.createElement('p');p.style.cssText='margin:12px 0 0;white-space:pre-line;overflow-wrap:anywhere';
+    p.textContent=(x.why==='email'?'ยังไม่ได้ OTP เพราะใช้อีเมลซ้ำกับคนอื่น':'รหัสนักศึกษาซ้ำ แต่ชื่อไม่ตรงกับคนแรก')+'\n'+(x.name||'(ไม่มีชื่อ)')+' | รหัส '+x.sid+'\n'+x.email;
+    $('probs').appendChild(p);
+  });
+}
+function stats(s){if('alarm' in s)$('alarm').hidden=!s.alarm;if(s.problems)problems(s.problems);$('stats').textContent='ลงทะเบียน '+s.total+' | เช็กอิน '+s.checkin+' | ประเมิน '+s.evaluated+(s.vouched?' | ยืนยันแทน '+s.vouched:'')+' | รับของ '+s.claimed}
 function busy(b){document.querySelectorAll('button').forEach(function(x){x.disabled=b})}
 function fail(e){
   busy(false);last.otp=''; // ให้สแกน QR เดิมซ้ำเพื่อตรวจผลได้ทันที

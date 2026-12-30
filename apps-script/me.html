@@ -71,6 +71,7 @@ function check(q,tries,again,fails){
   function later(ms,t,f){setTimeout(function(){if(mine===turn)check(q,t,again,f)},ms)}
   function show(r){
     if(mine!==turn)return;
+    if(r.blocked||r.shared){store.set('');ask(r.blocked?'ยังไม่ได้ OTP เพราะอีเมลที่ใช้ลงทะเบียนมีผู้ใช้แล้ว ให้ลงทะเบียนใหม่ด้วยอีเมลของคุณเอง':'อีเมลนี้มีผู้ลงทะเบียนมากกว่า 1 คน ใส่รหัสนักศึกษาของคุณแทน');$('join').hidden=!r.blocked;return}
     if(!r.found){store.set('');ask('ไม่พบในรายชื่อผู้ลงทะเบียน ตรวจ OTP อีเมล หรือรหัสอีกครั้ง หรือติดต่อเจ้าหน้าที่');$('join').hidden=false;return}
     me=r.otp;store.set(me);
     if(r.claimed)return only('got');

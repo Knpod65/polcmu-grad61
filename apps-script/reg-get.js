@@ -19,6 +19,10 @@ function get(q,tries){
   $('go').disabled=true;$('join').hidden=true;say('กำลังออกรหัส อย่าปิดหน้านี้');$('msg').className='msg busy';
   run(function(r){
     if(!r.found){
+      if(r.blocked||r.shared){
+        $('go').disabled=false;$('join').hidden=!r.blocked;
+        return say(r.blocked?'ยังไม่ได้ OTP เพราะอีเมลที่ใช้ลงทะเบียนมีผู้ใช้แล้ว ให้ลงทะเบียนใหม่ด้วยอีเมลของคุณเอง':'อีเมลนี้มีผู้ลงทะเบียนมากกว่า 1 คน ใส่รหัสนักศึกษาของคุณแทน','bad');
+      }
       if(tries>0)return setTimeout(function(){get(q,tries-1)},2500);
       $('go').disabled=false;$('join').hidden=false;return say('ไม่พบการลงทะเบียน ตรวจอีเมลหรือรหัสให้ตรงกับที่ใส่ในฟอร์มลงทะเบียน','bad');
     }
